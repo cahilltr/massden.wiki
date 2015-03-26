@@ -1,3 +1,5 @@
+This section uses the solr-examples (loaded with load_solrExamples.sh) and ch 8 (loaded with load_ch8.sh).
+
 # Basic Query Parameters
 |Field|Description|
 |:---:|:---------:|
@@ -84,3 +86,42 @@ http://localhost:8983/solr/solr-examples/select?q=%22car+adapter%22~1&wt=json&in
 http://localhost:8983/solr/solr-examples/select?q=%22car%22~2&wt=json&indent=true
 ```
 
+## Boosting
+Boost a term or phrase increases the relevancy score of a particular term or phrase in a document. For example, the query cat:(electronics memory connector) returns 12 results. 
+```
+http://localhost:8983/solr/solr-examples/select?q=cat%3A(electronics+memory+connector)&fl=*%2Cscore&wt=json&indent=true
+```
+Note the order of the results.  Then use the query cat:(electronics memory^2 connector).  
+```
+http://localhost:8983/solr/solr-examples/select?q=cat%3A(electronics+memory%5E2+connector)&fl=*%2Cscore&wt=json&indent=true
+```
+This query will return 12 results still, but the order will different.  The returned order will favor those documents that contain the term memory in the cat field.
+
+## Faceted Search
+Faceting allows for a high level breakdown of a search based upon one or more facets in the document.  A facet is an aspect or feature of a document; for example the state a restaurant resides in could be a faceted search.  It is important to note that the documents faceted upon are reliant on the query ran.  If a query only returns 2 documents, the highest count a facet would return is 2 as the facet operates only on the query results.
+
+Field faceting is faceting based upon a field. If a collection has a state field, a query with field faceting would return a list of the states and the number of times that a particular state occurred during the search.
+
+Query faceting can return counts for subqueries, which can be useful for future queries or analytics.  Query faceting allows reduce multiple requests using a filter into a single request using faceting.  Instead of the following 2 queries
+```
+localhost:8983/solr/restaurants/select?q=*:*&fq=state:(“Texas”)
+localhost:8983/solr/restaurants/select?q=*:*&fq=state:(“California”)
+```
+you could use 
+```
+localhost:8983/solr/restaurants/select?q=*:*&facet=true&facet.query=state:("Texas")&facet.query=state:("California")
+```
+getting back the counts for each individual state, rather than the sum of both states.
+
+Range faceting can be achieved by setting a facet.query for every range or by settings the following parameters.
+
+|Parameter|Description|Example|
+|:-------:|:---------:|:-----:|
+|facet.range|Name of the field on which to perform Range faceting|facet.range=price|
+|facet.range.start|Value at which to start the faceting ranges|facet.range.start=0|
+|facet.range.end|Value at which to end the facet range|facet.range.end=50|
+|facet.range.gap|The size of each range. If the facet.range field is a date, use +1DAY, +2MONTH, +3HOUR|facet.range.gap=5|
+The query would be
+```
+http://localhost:8983/solr/restaurants/select?q=*:*&facet=true&facet.range=price&facet.range.start=0&facet.range.end=50&facet.range.gap=5
+```
